@@ -77,6 +77,110 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		// 1. When in Client & Connect Tab
 		if m.CurrentTab == TabClient {
+			// If Bookmark Name input modal/prompt is active
+			if m.IsCreatingBookmark {
+				switch msg.String() {
+				case "esc":
+					m.IsCreatingBookmark = false
+					m.BookmarkNameIn.Blur()
+					return m, nil
+				case "ctrl+c":
+					return m, tea.Quit
+				case "enter":
+					name := strings.TrimSpace(m.BookmarkNameIn.Value())
+					if name == "" {
+						name = m.ClientIPIn.Value()
+					}
+					_ = m.Config.AddBookmark(name, m.ClientIPIn.Value(), m.ClientPortIn.Value(), m.ClientPassIn.Value())
+					m.IsCreatingBookmark = false
+					m.BookmarkNameIn.Blur()
+					m.BookmarkNameIn.SetValue("")
+					m.BookmarkIdx = len(m.Config.SavedServers) - 1
+					m.SetNotification(i18n.T("notif.bookmark_saved"), 2*time.Second)
+					return m, nil
+				}
+				m.BookmarkNameIn, cmd = m.BookmarkNameIn.Update(msg)
+				return m, cmd
+			}
+
+			// When cursor is on Bookmark Carousel (5)
+			if m.ClientCursor == 5 {
+				switch msg.String() {
+				case "esc":
+					m.CurrentTab = TabDashboard
+					m.blurClientInputs()
+					return m, nil
+				case "ctrl+c":
+					return m, tea.Quit
+				case "left", "h":
+					if len(m.Config.SavedServers) > 0 {
+						m.BookmarkIdx = (m.BookmarkIdx + len(m.Config.SavedServers) - 1) % len(m.Config.SavedServers)
+						m.loadBookmark(m.BookmarkIdx)
+					}
+					return m, nil
+				case "right", "l":
+					if len(m.Config.SavedServers) > 0 {
+						m.BookmarkIdx = (m.BookmarkIdx + 1) % len(m.Config.SavedServers)
+						m.loadBookmark(m.BookmarkIdx)
+					}
+					return m, nil
+				case "enter", "space":
+					if len(m.Config.SavedServers) > 0 {
+						m.loadBookmark(m.BookmarkIdx)
+					}
+					return m, nil
+				case "d", "delete", "backspace":
+					if len(m.Config.SavedServers) > 1 {
+						_ = m.Config.DeleteBookmark(m.BookmarkIdx)
+						if m.BookmarkIdx >= len(m.Config.SavedServers) {
+							m.BookmarkIdx = len(m.Config.SavedServers) - 1
+						}
+						m.loadBookmark(m.BookmarkIdx)
+						m.SetNotification(i18n.T("notif.bookmark_deleted"), 2*time.Second)
+					}
+					return m, nil
+				case "tab", "down", "j":
+					m.ClientCursor = 6
+					m.updateClientFocus()
+					return m, nil
+				case "shift+tab", "up", "k":
+					m.ClientCursor = 4
+					m.updateClientFocus()
+					return m, nil
+				case "ctrl+enter":
+					m.launchClient()
+					return m, nil
+				}
+			}
+
+			// When cursor is on [+ Save Bookmark] Button (6)
+			if m.ClientCursor == 6 {
+				switch msg.String() {
+				case "esc":
+					m.CurrentTab = TabDashboard
+					m.blurClientInputs()
+					return m, nil
+				case "ctrl+c":
+					return m, tea.Quit
+				case "enter", "space", "b":
+					m.IsCreatingBookmark = true
+					m.BookmarkNameIn.SetValue(m.ClientIPIn.Value())
+					m.BookmarkNameIn.Focus()
+					return m, nil
+				case "tab", "down", "j":
+					m.ClientCursor = 0
+					m.updateClientFocus()
+					return m, nil
+				case "shift+tab", "up", "k":
+					m.ClientCursor = 5
+					m.updateClientFocus()
+					return m, nil
+				case "ctrl+enter":
+					m.launchClient()
+					return m, nil
+				}
+			}
+
 			switch msg.String() {
 			case "esc":
 				m.CurrentTab = TabDashboard
@@ -89,18 +193,23 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case "enter":
 				m.saveClientSettings()
-				m.ClientCursor = (m.ClientCursor + 1) % 5
+				m.ClientCursor = (m.ClientCursor + 1) % 7
 				m.updateClientFocus()
 				return m, nil
 			case "tab", "down":
 				m.saveClientSettings()
-				m.ClientCursor = (m.ClientCursor + 1) % 5
+				m.ClientCursor = (m.ClientCursor + 1) % 7
 				m.updateClientFocus()
 				return m, nil
 			case "shift+tab", "up":
 				m.saveClientSettings()
-				m.ClientCursor = (m.ClientCursor + 4) % 5
+				m.ClientCursor = (m.ClientCursor + 6) % 7
 				m.updateClientFocus()
+				return m, nil
+			case "ctrl+b":
+				m.IsCreatingBookmark = true
+				m.BookmarkNameIn.SetValue(m.ClientIPIn.Value())
+				m.BookmarkNameIn.Focus()
 				return m, nil
 			case "ctrl+l":
 				m.ClientIPIn.SetValue("127.0.0.1")
@@ -125,7 +234,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 
-			// Forward all normal characters, numbers, and editing keys to focused input
+			// Forward all normal characters, numbers, and editing keys to focused input (0..4)
 			switch m.ClientCursor {
 			case 0:
 				m.ClientIPIn, cmd = m.ClientIPIn.Update(msg)
@@ -573,6 +682,18 @@ func (m *Model) saveClientSettings() {
 	} else {
 		m.SetNotification(i18n.T("notif.client_saved"), 2*time.Second)
 	}
+}
+
+func (m *Model) loadBookmark(idx int) {
+	if idx < 0 || idx >= len(m.Config.SavedServers) {
+		return
+	}
+	bm := m.Config.SavedServers[idx]
+	m.ClientIPIn.SetValue(bm.IP)
+	m.ClientPortIn.SetValue(bm.Port)
+	m.ClientPassIn.SetValue(bm.Password)
+	m.saveClientSettings()
+	m.SetNotification(fmt.Sprintf(i18n.T("notif.bookmark_loaded"), bm.Name, bm.IP, bm.Port), 2*time.Second)
 }
 
 func (m *Model) launchClient() {

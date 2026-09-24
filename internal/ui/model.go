@@ -42,12 +42,15 @@ type Model struct {
 	Viewport     viewport.Model
 
 	// Client & Connect inputs
-	ClientCursor  int
-	ClientIPIn    textinput.Model
-	ClientPortIn  textinput.Model
-	ClientPassIn  textinput.Model
-	ClientNameIn  textinput.Model
-	ClientModelIn textinput.Model
+	ClientCursor       int
+	ClientIPIn         textinput.Model
+	ClientPortIn       textinput.Model
+	ClientPassIn       textinput.Model
+	ClientNameIn       textinput.Model
+	ClientModelIn      textinput.Model
+	BookmarkIdx        int
+	IsCreatingBookmark bool
+	BookmarkNameIn     textinput.Model
 
 	// Gamemodes cursor
 	GamemodeCursor int
@@ -87,6 +90,9 @@ func NewModel(cfg *config.ManagerConfig, proc *process.ProcessManager) Model {
 	cModel.Placeholder = "Link:Link"
 	cModel.SetValue(cfg.ClientCfg.CharacterModel)
 
+	bmIn := textinput.New()
+	bmIn.Placeholder = "Name for this server profile (e.g. Junior's PC)"
+
 	baseIn := textinput.New()
 	baseIn.Placeholder = "/path/to/The Legend of Zelda Breath of the Wild"
 	baseIn.SetValue(cfg.BaseGame)
@@ -111,23 +117,26 @@ func NewModel(cfg *config.ManagerConfig, proc *process.ProcessManager) Model {
 	vp.SetContent(i18n.T("dash.console_title") + "...")
 
 	m := Model{
-		Config:         cfg,
-		Process:        proc,
-		Network:        network.GetNetworkInfo(),
-		CurrentTab:     TabDashboard,
-		Viewport:       vp,
-		ClientCursor:   0,
-		ClientIPIn:     cIP,
-		ClientPortIn:   cPort,
-		ClientPassIn:   cPass,
-		ClientNameIn:   cName,
-		ClientModelIn:  cModel,
-		BaseInput:      baseIn,
-		UpdateInput:    upIn,
-		DLCInput:       dlcIn,
-		ServerPassIn:   passIn,
-		ServerDescIn:   descIn,
-		GamemodeCursor: 0,
+		Config:             cfg,
+		Process:            proc,
+		Network:            network.GetNetworkInfo(),
+		CurrentTab:         TabDashboard,
+		Viewport:           vp,
+		ClientCursor:       0,
+		ClientIPIn:         cIP,
+		ClientPortIn:       cPort,
+		ClientPassIn:       cPass,
+		ClientNameIn:       cName,
+		ClientModelIn:      cModel,
+		BookmarkIdx:        0,
+		IsCreatingBookmark: false,
+		BookmarkNameIn:     bmIn,
+		BaseInput:          baseIn,
+		UpdateInput:        upIn,
+		DLCInput:           dlcIn,
+		ServerPassIn:       passIn,
+		ServerDescIn:       descIn,
+		GamemodeCursor:     0,
 	}
 
 	return m

@@ -187,6 +187,18 @@ func (m Model) renderDashboard(width int) string {
 func (m Model) renderClientTab(width int) string {
 	boxWidth := width - 4
 
+	// If Bookmark Name input modal is active
+	if m.IsCreatingBookmark {
+		modalContent := fmt.Sprintf(
+			"%s\n\n  %s\n  %s\n\n  %s",
+			TitleStyle.Render(i18n.T("client.modal_title")),
+			LabelStyle.Render(i18n.T("client.modal_prompt")),
+			m.BookmarkNameIn.View(),
+			DescStyle.Render(i18n.T("client.modal_hint")),
+		)
+		return ActiveBoxStyle.Width(boxWidth).Render(modalContent)
+	}
+
 	cur := func(idx int, text string) string {
 		if m.ClientCursor == idx {
 			return lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight).Render("▶ " + text)
@@ -201,6 +213,30 @@ func (m Model) renderClientTab(width int) string {
 		clientStatusStr = StatusStopped.String() + " " + lipgloss.NewStyle().Foreground(ColorMuted).Render(i18n.T("client.status_ready"))
 	}
 
+	var bookmarkDisplay string
+	if len(m.Config.SavedServers) > 0 {
+		if m.BookmarkIdx >= len(m.Config.SavedServers) {
+			m.BookmarkIdx = 0
+		}
+		bm := m.Config.SavedServers[m.BookmarkIdx]
+		bookmarkDisplay = fmt.Sprintf("[%d/%d] %s (%s:%s)", m.BookmarkIdx+1, len(m.Config.SavedServers), bm.Name, bm.IP, bm.Port)
+	} else {
+		bookmarkDisplay = "(None)"
+	}
+
+	// Build saved connections table list
+	var bmListLines []string
+	bmListLines = append(bmListLines, LabelStyle.Render(i18n.T("client.bookmarks_title")))
+	for i, bm := range m.Config.SavedServers {
+		activePrefix := "   "
+		nameStyle := ValueStyle
+		if i == m.BookmarkIdx {
+			activePrefix = " ★ "
+			nameStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight)
+		}
+		bmListLines = append(bmListLines, fmt.Sprintf("%s[%d] %-28s %s:%s", activePrefix, i+1, nameStyle.Render(bm.Name), ValueStyle.Render(bm.IP), ValueStyle.Render(bm.Port)))
+	}
+
 	items := []string{
 		fmt.Sprintf("%s %s", LabelStyle.Render(i18n.T("client.status")), clientStatusStr),
 		"",
@@ -210,6 +246,11 @@ func (m Model) renderClientTab(width int) string {
 		fmt.Sprintf("%s: %s", cur(2, i18n.T("client.password")), m.ClientPassIn.View()),
 		fmt.Sprintf("%s: %s", cur(3, i18n.T("client.player_name")), m.ClientNameIn.View()),
 		fmt.Sprintf("%s: %s", cur(4, i18n.T("client.model")), m.ClientModelIn.View()),
+		"",
+		fmt.Sprintf("%s: %s  %s", cur(5, i18n.T("client.bookmark_select")), KeyStyle.Render("◄  "+bookmarkDisplay+"  ►"), DescStyle.Render("[← / → / Enter]")),
+		fmt.Sprintf("%s  %s", cur(6, i18n.T("client.btn_add_bookmark")), DescStyle.Render(i18n.T("client.btn_del_bookmark"))),
+		"",
+		strings.Join(bmListLines, "\n"),
 		"",
 		LabelStyle.Render(i18n.T("client.quick_actions")),
 		fmt.Sprintf("  %s   %s   %s   %s",

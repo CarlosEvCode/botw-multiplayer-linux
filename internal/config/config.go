@@ -58,6 +58,13 @@ type ServerConfigData struct {
 	SpecialMode  int // 0 = Standard Co-op, 1 = Hunter vs Speedrunner, 2 = DeathSwap
 }
 
+type ServerBookmark struct {
+	Name     string `json:"name"`
+	IP       string `json:"ip"`
+	Port     string `json:"port"`
+	Password string `json:"password"`
+}
+
 type ClientConfigData struct {
 	TargetIP       string `json:"target_ip"`
 	TargetPort     string `json:"target_port"`
@@ -67,17 +74,18 @@ type ClientConfigData struct {
 }
 
 type ManagerConfig struct {
-	PrefixDir   string
-	DriveC      string
-	CemuDir     string
-	MilkBarDir  string
-	BaseGame    string
-	UpdatePath  string
-	DLCPath     string
-	User        string
-	BCMLSetting BCMLSettings
-	ServerCfg   ServerConfigData
-	ClientCfg   ClientConfigData
+	PrefixDir    string
+	DriveC       string
+	CemuDir      string
+	MilkBarDir   string
+	BaseGame     string
+	UpdatePath   string
+	DLCPath      string
+	User         string
+	BCMLSetting  BCMLSettings
+	ServerCfg    ServerConfigData
+	ClientCfg    ClientConfigData
+	SavedServers []ServerBookmark
 }
 
 func GetDefaultPrefix() string {
@@ -193,12 +201,87 @@ func LoadConfig() (*ManagerConfig, error) {
 	cfg.LoadServerConfig()
 	// Read Client config
 	cfg.LoadClientConfig()
+	// Read Saved Server Bookmarks
+	cfg.LoadSavedServers()
 
 	// Ensure AppData Roaming BOTWM files exist
 	botwmRoaming := filepath.Join(driveC, "users", user, "AppData/Roaming/BOTWM")
 	_ = assets.EnsureAppdataFiles(botwmRoaming)
 
 	return cfg, nil
+}
+
+func (c *ManagerConfig) LoadSavedServers() {
+	home, _ := os.UserHomeDir()
+	p := filepath.Join(home, ".config/botw-manager/servers.json")
+	if data, err := os.ReadFile(p); err == nil {
+		var list []ServerBookmark
+		if err := json.Unmarshal(data, &list); err == nil && len(list) > 0 {
+			c.SavedServers = list
+			return
+		}
+	}
+
+	// Default starter bookmarks if none exist
+	c.SavedServers = []ServerBookmark{
+		{
+			Name:     "Localhost (Local / Solo)",
+			IP:       "127.0.0.1",
+			Port:     "5050",
+			Password: "",
+		},
+	}
+	_ = c.SaveSavedServers()
+}
+
+func (c *ManagerConfig) SaveSavedServers() error {
+	home, _ := os.UserHomeDir()
+	p := filepath.Join(home, ".config/botw-manager/servers.json")
+	_ = os.MkdirAll(filepath.Dir(p), 0755)
+
+	data, err := json.MarshalIndent(c.SavedServers, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(p, data, 0644)
+}
+
+func (c *ManagerConfig) AddBookmark(name, ip, port, password string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = ip
+	}
+	if port == "" {
+		port = "5050"
+	}
+
+	// Update existing if matching IP and Port
+	for i, b := range c.SavedServers {
+		if b.IP == ip && b.Port == port {
+			c.SavedServers[i].Name = name
+			c.SavedServers[i].Password = password
+			return c.SaveSavedServers()
+		}
+	}
+
+	c.SavedServers = append(c.SavedServers, ServerBookmark{
+		Name:     name,
+		IP:       ip,
+		Port:     port,
+		Password: password,
+	})
+	return c.SaveSavedServers()
+}
+
+func (c *ManagerConfig) DeleteBookmark(idx int) error {
+	if idx < 0 || idx >= len(c.SavedServers) {
+		return nil
+	}
+	if len(c.SavedServers) <= 1 {
+		return nil // Keep at least one
+	}
+	c.SavedServers = append(c.SavedServers[:idx], c.SavedServers[idx+1:]...)
+	return c.SaveSavedServers()
 }
 
 func (c *ManagerConfig) LoadClientConfig() {
