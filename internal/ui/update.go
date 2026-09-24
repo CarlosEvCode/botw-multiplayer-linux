@@ -75,7 +75,242 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, tickEvery(1*time.Second))
 
 	case tea.KeyMsg:
-		// Global Tab navigation across all 6 tabs
+		// 1. When in Client & Connect Tab
+		if m.CurrentTab == TabClient {
+			switch msg.String() {
+			case "esc":
+				m.CurrentTab = TabDashboard
+				m.blurClientInputs()
+				return m, nil
+			case "ctrl+c":
+				return m, tea.Quit
+			case "ctrl+enter":
+				m.launchClient()
+				return m, nil
+			case "enter":
+				m.saveClientSettings()
+				m.ClientCursor = (m.ClientCursor + 1) % 5
+				m.updateClientFocus()
+				return m, nil
+			case "tab", "down":
+				m.saveClientSettings()
+				m.ClientCursor = (m.ClientCursor + 1) % 5
+				m.updateClientFocus()
+				return m, nil
+			case "shift+tab", "up":
+				m.saveClientSettings()
+				m.ClientCursor = (m.ClientCursor + 4) % 5
+				m.updateClientFocus()
+				return m, nil
+			case "ctrl+l":
+				m.ClientIPIn.SetValue("127.0.0.1")
+				m.saveClientSettings()
+				m.SetNotification(i18n.T("notif.client_set_local"), 2*time.Second)
+				return m, nil
+			case "ctrl+t":
+				targetIP := "127.0.0.1"
+				if m.Network.ZeroTierIP != "" {
+					targetIP = m.Network.ZeroTierIP
+				} else if m.Network.TailscaleIP != "" {
+					targetIP = m.Network.TailscaleIP
+				} else if m.Network.LocalIP != "" {
+					targetIP = m.Network.LocalIP
+				}
+				m.ClientIPIn.SetValue(targetIP)
+				m.saveClientSettings()
+				m.SetNotification(fmt.Sprintf(i18n.T("notif.client_set_vpn"), targetIP), 2*time.Second)
+				return m, nil
+			case "ctrl+s":
+				m.saveClientSettings()
+				return m, nil
+			}
+
+			// Forward all normal characters, numbers, and editing keys to focused input
+			switch m.ClientCursor {
+			case 0:
+				m.ClientIPIn, cmd = m.ClientIPIn.Update(msg)
+			case 1:
+				m.ClientPortIn, cmd = m.ClientPortIn.Update(msg)
+			case 2:
+				m.ClientPassIn, cmd = m.ClientPassIn.Update(msg)
+			case 3:
+				m.ClientNameIn, cmd = m.ClientNameIn.Update(msg)
+			case 4:
+				m.ClientModelIn, cmd = m.ClientModelIn.Update(msg)
+			}
+			return m, cmd
+		}
+
+		// 2. When in Gamemodes Tab
+		if m.CurrentTab == TabGamemodes {
+			if m.GamemodeCursor == 8 { // Password input
+				switch msg.String() {
+				case "esc":
+					m.ServerPassIn.Blur()
+					m.CurrentTab = TabDashboard
+					return m, nil
+				case "ctrl+c":
+					return m, tea.Quit
+				case "enter", "ctrl+s":
+					m.saveGamemodeSettings()
+					return m, nil
+				case "tab", "down":
+					m.ServerPassIn.Blur()
+					m.GamemodeCursor = 9
+					m.updateGamemodeFocus()
+					return m, nil
+				case "shift+tab", "up":
+					m.ServerPassIn.Blur()
+					m.GamemodeCursor = 7
+					m.updateGamemodeFocus()
+					return m, nil
+				}
+				m.ServerPassIn, cmd = m.ServerPassIn.Update(msg)
+				return m, cmd
+			} else if m.GamemodeCursor == 9 { // Description input
+				switch msg.String() {
+				case "esc":
+					m.ServerDescIn.Blur()
+					m.CurrentTab = TabDashboard
+					return m, nil
+				case "ctrl+c":
+					return m, tea.Quit
+				case "enter", "ctrl+s":
+					m.saveGamemodeSettings()
+					return m, nil
+				case "tab", "down":
+					m.ServerDescIn.Blur()
+					m.GamemodeCursor = 0
+					m.updateGamemodeFocus()
+					return m, nil
+				case "shift+tab", "up":
+					m.ServerDescIn.Blur()
+					m.GamemodeCursor = 8
+					m.updateGamemodeFocus()
+					return m, nil
+				}
+				m.ServerDescIn, cmd = m.ServerDescIn.Update(msg)
+				return m, cmd
+			}
+
+			// When navigating options 0 to 7
+			switch msg.String() {
+			case "esc":
+				m.CurrentTab = TabDashboard
+				return m, nil
+			case "ctrl+c", "q":
+				return m, tea.Quit
+			case "down", "j", "tab":
+				m.GamemodeCursor = (m.GamemodeCursor + 1) % 10
+				m.updateGamemodeFocus()
+				return m, nil
+			case "up", "k", "shift+tab":
+				m.GamemodeCursor = (m.GamemodeCursor + 9) % 10
+				m.updateGamemodeFocus()
+				return m, nil
+			case "right", "l":
+				if m.GamemodeCursor == 0 {
+					m.changeSpecialMode(1)
+				} else if m.GamemodeCursor >= 1 && m.GamemodeCursor <= 7 {
+					m.toggleSyncOption(m.GamemodeCursor)
+				}
+				return m, nil
+			case "left", "h":
+				if m.GamemodeCursor == 0 {
+					m.changeSpecialMode(-1)
+				} else if m.GamemodeCursor >= 1 && m.GamemodeCursor <= 7 {
+					m.toggleSyncOption(m.GamemodeCursor)
+				}
+				return m, nil
+			case " ", "enter":
+				if m.GamemodeCursor == 0 {
+					m.changeSpecialMode(1)
+				} else if m.GamemodeCursor >= 1 && m.GamemodeCursor <= 7 {
+					m.toggleSyncOption(m.GamemodeCursor)
+				}
+				return m, nil
+			case "ctrl+s", "s":
+				m.saveGamemodeSettings()
+				return m, nil
+			}
+		}
+
+		// 3. When in Paths Tab
+		if m.CurrentTab == TabPaths {
+			switch msg.String() {
+			case "esc":
+				m.CurrentTab = TabDashboard
+				m.blurPathInputs()
+				return m, nil
+			case "ctrl+c":
+				return m, tea.Quit
+			case "tab", "down":
+				m.PathFocusIdx = (m.PathFocusIdx + 1) % 3
+				m.updatePathFocus()
+				return m, nil
+			case "shift+tab", "up":
+				m.PathFocusIdx = (m.PathFocusIdx + 2) % 3
+				m.updatePathFocus()
+				return m, nil
+			case "f2", "ctrl+o", "alt+o":
+				var title, initDir string
+				switch m.PathFocusIdx {
+				case 0:
+					title = i18n.T("paths.base")
+					initDir = m.BaseInput.Value()
+				case 1:
+					title = i18n.T("paths.update")
+					initDir = m.UpdateInput.Value()
+				case 2:
+					title = i18n.T("paths.dlc")
+					initDir = m.DLCInput.Value()
+				}
+				m.SetNotification(i18n.T("notif.picker_opening"), 2*time.Second)
+				return m, pickDirCmd(m.PathFocusIdx, title, initDir)
+			case "enter", "ctrl+s":
+				err := m.Config.SavePaths(m.BaseInput.Value(), m.UpdateInput.Value(), m.DLCInput.Value())
+				if err != nil {
+					m.SetNotification(fmt.Sprintf("Error: %v", err), 3*time.Second)
+				} else {
+					m.SetNotification(i18n.T("notif.paths_saved"), 3*time.Second)
+				}
+				m.PathFocusIdx = (m.PathFocusIdx + 1) % 3
+				m.updatePathFocus()
+				return m, nil
+			}
+
+			// Forward all characters/text input to path input
+			switch m.PathFocusIdx {
+			case 0:
+				m.BaseInput, cmd = m.BaseInput.Update(msg)
+			case 1:
+				m.UpdateInput, cmd = m.UpdateInput.Update(msg)
+			case 2:
+				m.DLCInput, cmd = m.DLCInput.Update(msg)
+			}
+			return m, cmd
+		}
+
+		// 4. When in Settings Tab
+		if m.CurrentTab == TabSettings {
+			switch msg.String() {
+			case "esc":
+				m.CurrentTab = TabDashboard
+				return m, nil
+			case "ctrl+c", "q":
+				return m, tea.Quit
+			case "left", "right", "h", "l", " ", "enter":
+				if i18n.CurrentLang == i18n.LangEN {
+					i18n.SetLanguage(i18n.LangES)
+				} else {
+					i18n.SetLanguage(i18n.LangEN)
+				}
+				m.SetNotification(i18n.T("notif.lang_changed"), 2*time.Second)
+				return m, nil
+			}
+		}
+
+		// 5. Global Tab Navigation & Shortcuts (Dashboard & Non-Input Tabs)
 		switch msg.String() {
 		case "tab":
 			m.CurrentTab = (m.CurrentTab + 1) % 6
@@ -111,231 +346,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.CurrentTab = TabSettings
 			m.handleTabSwitch()
 			return m, nil
-		}
 
-		// When in Client & Connect Tab
-		if m.CurrentTab == TabClient {
-			switch msg.String() {
-			case "esc":
-				m.CurrentTab = TabDashboard
-				m.blurClientInputs()
-				return m, nil
-			case "down":
-				m.ClientCursor = (m.ClientCursor + 1) % 5
-				m.updateClientFocus()
-				return m, nil
-			case "up":
-				m.ClientCursor = (m.ClientCursor + 4) % 5
-				m.updateClientFocus()
-				return m, nil
-			case "l":
-				if m.ClientCursor == 0 {
-					m.ClientIPIn.SetValue("127.0.0.1")
-					m.SetNotification(i18n.T("notif.client_set_local"), 2*time.Second)
-					return m, nil
-				}
-			case "t":
-				if m.ClientCursor == 0 {
-					targetIP := "127.0.0.1"
-					if m.Network.ZeroTierIP != "" {
-						targetIP = m.Network.ZeroTierIP
-					} else if m.Network.TailscaleIP != "" {
-						targetIP = m.Network.TailscaleIP
-					} else if m.Network.LocalIP != "" {
-						targetIP = m.Network.LocalIP
-					}
-					m.ClientIPIn.SetValue(targetIP)
-					m.SetNotification(fmt.Sprintf(i18n.T("notif.client_set_vpn"), targetIP), 2*time.Second)
-					return m, nil
-				}
-			case "ctrl+s", "s":
-				m.saveClientSettings()
-				return m, nil
-			case "enter", "c":
-				m.launchClient()
-				return m, nil
-			case "x":
-				if m.Process.IsClientRunning() {
-					_ = m.Process.StopClient()
-					m.SetNotification(i18n.T("notif.client_stopping"), 2*time.Second)
-				}
-				return m, nil
-			}
-
-			switch m.ClientCursor {
-			case 0:
-				m.ClientIPIn, cmd = m.ClientIPIn.Update(msg)
-			case 1:
-				m.ClientPortIn, cmd = m.ClientPortIn.Update(msg)
-			case 2:
-				m.ClientPassIn, cmd = m.ClientPassIn.Update(msg)
-			case 3:
-				m.ClientNameIn, cmd = m.ClientNameIn.Update(msg)
-			case 4:
-				m.ClientModelIn, cmd = m.ClientModelIn.Update(msg)
-			}
-			return m, cmd
-		}
-
-		// When in Gamemodes Tab
-		if m.CurrentTab == TabGamemodes {
-			if m.GamemodeCursor == 8 { // Password input
-				switch msg.String() {
-				case "esc":
-					m.ServerPassIn.Blur()
-					m.CurrentTab = TabDashboard
-					return m, nil
-				case "down", "enter":
-					m.ServerPassIn.Blur()
-					m.GamemodeCursor = 9
-					m.updateGamemodeFocus()
-					return m, nil
-				case "up":
-					m.ServerPassIn.Blur()
-					m.GamemodeCursor = 7
-					m.updateGamemodeFocus()
-					return m, nil
-				case "ctrl+s":
-					m.saveGamemodeSettings()
-					return m, nil
-				}
-				m.ServerPassIn, cmd = m.ServerPassIn.Update(msg)
-				return m, cmd
-			} else if m.GamemodeCursor == 9 { // Description input
-				switch msg.String() {
-				case "esc":
-					m.ServerDescIn.Blur()
-					m.CurrentTab = TabDashboard
-					return m, nil
-				case "down", "enter":
-					m.ServerDescIn.Blur()
-					m.GamemodeCursor = 0
-					m.updateGamemodeFocus()
-					return m, nil
-				case "up":
-					m.ServerDescIn.Blur()
-					m.GamemodeCursor = 8
-					m.updateGamemodeFocus()
-					return m, nil
-				case "ctrl+s":
-					m.saveGamemodeSettings()
-					return m, nil
-				}
-				m.ServerDescIn, cmd = m.ServerDescIn.Update(msg)
-				return m, cmd
-			}
-
-			switch msg.String() {
-			case "esc":
-				m.CurrentTab = TabDashboard
-				return m, nil
-			case "down", "j":
-				m.GamemodeCursor = (m.GamemodeCursor + 1) % 10
-				m.updateGamemodeFocus()
-				return m, nil
-			case "up", "k":
-				m.GamemodeCursor = (m.GamemodeCursor + 9) % 10
-				m.updateGamemodeFocus()
-				return m, nil
-			case "right", "l":
-				if m.GamemodeCursor == 0 {
-					m.changeSpecialMode(1)
-				} else if m.GamemodeCursor >= 1 && m.GamemodeCursor <= 7 {
-					m.toggleSyncOption(m.GamemodeCursor)
-				}
-				return m, nil
-			case "left", "h":
-				if m.GamemodeCursor == 0 {
-					m.changeSpecialMode(-1)
-				} else if m.GamemodeCursor >= 1 && m.GamemodeCursor <= 7 {
-					m.toggleSyncOption(m.GamemodeCursor)
-				}
-				return m, nil
-			case " ", "enter":
-				if m.GamemodeCursor == 0 {
-					m.changeSpecialMode(1)
-				} else if m.GamemodeCursor >= 1 && m.GamemodeCursor <= 7 {
-					m.toggleSyncOption(m.GamemodeCursor)
-				}
-				return m, nil
-			case "ctrl+s", "s":
-				m.saveGamemodeSettings()
-				return m, nil
-			}
-		}
-
-		// When in Paths Tab
-		if m.CurrentTab == TabPaths {
-			switch msg.String() {
-			case "esc":
-				m.CurrentTab = TabDashboard
-				m.blurPathInputs()
-				return m, nil
-			case "down":
-				m.PathFocusIdx = (m.PathFocusIdx + 1) % 3
-				m.updatePathFocus()
-				return m, nil
-			case "up":
-				m.PathFocusIdx = (m.PathFocusIdx + 2) % 3
-				m.updatePathFocus()
-				return m, nil
-			case "f", "o", "ctrl+o", "f2", "alt+o":
-				var title, initDir string
-				switch m.PathFocusIdx {
-				case 0:
-					title = i18n.T("paths.base")
-					initDir = m.BaseInput.Value()
-				case 1:
-					title = i18n.T("paths.update")
-					initDir = m.UpdateInput.Value()
-				case 2:
-					title = i18n.T("paths.dlc")
-					initDir = m.DLCInput.Value()
-				}
-				m.SetNotification(i18n.T("notif.picker_opening"), 2*time.Second)
-				return m, pickDirCmd(m.PathFocusIdx, title, initDir)
-			case "enter", "ctrl+s":
-				err := m.Config.SavePaths(m.BaseInput.Value(), m.UpdateInput.Value(), m.DLCInput.Value())
-				if err != nil {
-					m.SetNotification(fmt.Sprintf("Error: %v", err), 3*time.Second)
-				} else {
-					m.SetNotification(i18n.T("notif.paths_saved"), 3*time.Second)
-				}
-				m.CurrentTab = TabDashboard
-				m.blurPathInputs()
-				return m, nil
-			}
-
-			switch m.PathFocusIdx {
-			case 0:
-				m.BaseInput, cmd = m.BaseInput.Update(msg)
-			case 1:
-				m.UpdateInput, cmd = m.UpdateInput.Update(msg)
-			case 2:
-				m.DLCInput, cmd = m.DLCInput.Update(msg)
-			}
-			return m, cmd
-		}
-
-		// When in Settings Tab
-		if m.CurrentTab == TabSettings {
-			switch msg.String() {
-			case "esc":
-				m.CurrentTab = TabDashboard
-				return m, nil
-			case "left", "right", "h", "l", " ", "enter":
-				if i18n.CurrentLang == i18n.LangEN {
-					i18n.SetLanguage(i18n.LangES)
-				} else {
-					i18n.SetLanguage(i18n.LangEN)
-				}
-				m.SetNotification(i18n.T("notif.lang_changed"), 2*time.Second)
-				return m, nil
-			}
-		}
-
-		// Global Keybindings (Dashboard & Top-level)
-		switch msg.String() {
 		case "ctrl+c", "q":
 			return m, tea.Quit
 

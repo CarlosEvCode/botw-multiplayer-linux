@@ -77,10 +77,8 @@ func (m Model) renderTabs() string {
 }
 
 func (m Model) renderDashboard(width int) string {
-	halfWidth := (width - 6) / 2
-	if halfWidth < 35 {
-		halfWidth = 35
-	}
+	availW := width - 6
+	var topRow string
 
 	// Services Panel
 	var srvStatus string
@@ -106,14 +104,11 @@ func (m Model) renderDashboard(width int) string {
 
 	modeName := getSpecialModeName(m.Config.ServerCfg.SpecialMode)
 	srvContent := fmt.Sprintf(
-		"%s %-22s %s\n%s %-22s %s\n%s %-22s %s\n\n%-15s %s",
+		"%s %-18s %s\n%s %-18s %s\n%s %-18s %s\n\n%-12s %s",
 		LabelStyle.Render("●"), i18n.T("dash.srv_dedicated"), srvStatus,
 		LabelStyle.Render("●"), i18n.T("dash.srv_client"), clientStatus,
 		LabelStyle.Render("●"), i18n.T("dash.srv_cemu"), cemuStatus,
 		LabelStyle.Render(i18n.T("dash.srv_mode")), ValueStyle.Render(modeName),
-	)
-	servicesBox := BoxStyle.Width(halfWidth).Render(
-		TitleStyle.Render(i18n.T("dash.services_title")) + "\n" + srvContent,
 	)
 
 	// Network Quick Info
@@ -130,17 +125,53 @@ func (m Model) renderDashboard(width int) string {
 	}
 
 	netContent := fmt.Sprintf(
-		"%-15s %s\n%-15s %s\n%-15s %s\n\n%-15s %s",
+		"%-14s %s\n%-14s %s\n%-14s %s\n\n%-14s %s",
 		LabelStyle.Render(vpnLabel), ValueStyle.Render(vpnIP),
 		LabelStyle.Render(i18n.T("dash.net_local")), ValueStyle.Render(m.Network.LocalIP),
 		LabelStyle.Render(i18n.T("dash.net_port")), ValueStyle.Render(m.Config.ServerCfg.Port+" (UDP/TCP)"),
 		LabelStyle.Render(i18n.T("dash.net_pass")), ValueStyle.Render(nonEmpty(m.Config.ServerCfg.Password, i18n.T("dash.net_nopass"))),
 	)
-	networkBox := BoxStyle.Width(halfWidth).Render(
-		TitleStyle.Render(i18n.T("dash.net_title")) + "\n" + netContent,
-	)
 
-	topRow := lipgloss.JoinHorizontal(lipgloss.Top, servicesBox, " ", networkBox)
+	// Connected Players widget
+	players := m.Process.GetConnectedPlayers()
+	var playerContent string
+	if !m.Process.IsServerRunning() {
+		playerContent = lipgloss.NewStyle().Foreground(ColorMuted).Render(i18n.T("dash.players_offline"))
+	} else if len(players) == 0 {
+		playerContent = lipgloss.NewStyle().Foreground(ColorWarning).Render(i18n.T("dash.players_waiting"))
+	} else {
+		var pLines []string
+		for _, p := range players {
+			pLines = append(pLines, fmt.Sprintf("%s %s", lipgloss.NewStyle().Foreground(ColorSuccess).Bold(true).Render("●"), ValueStyle.Render(p)))
+		}
+		playerContent = strings.Join(pLines, "\n")
+	}
+
+	if availW >= 105 {
+		colW := (availW - 4) / 3
+		servicesBox := BoxStyle.Width(colW).Render(
+			TitleStyle.Render(i18n.T("dash.services_title")) + "\n" + srvContent,
+		)
+		networkBox := BoxStyle.Width(colW).Render(
+			TitleStyle.Render(i18n.T("dash.net_title")) + "\n" + netContent,
+		)
+		playersBox := BoxStyle.Width(colW).Render(
+			TitleStyle.Render(i18n.T("dash.players_title")) + "\n" + playerContent,
+		)
+		topRow = lipgloss.JoinHorizontal(lipgloss.Top, servicesBox, " ", networkBox, " ", playersBox)
+	} else {
+		halfW := (availW - 2) / 2
+		servicesBox := BoxStyle.Width(halfW).Render(
+			TitleStyle.Render(i18n.T("dash.services_title")) + "\n" + srvContent,
+		)
+		networkBox := BoxStyle.Width(halfW).Render(
+			TitleStyle.Render(i18n.T("dash.net_title")) + "\n" + netContent,
+		)
+		playersBox := BoxStyle.Width(availW).Render(
+			TitleStyle.Render(i18n.T("dash.players_title")) + ":  " + playerContent,
+		)
+		topRow = lipgloss.JoinHorizontal(lipgloss.Top, servicesBox, " ", networkBox) + "\n" + playersBox
+	}
 
 	// Console / Logs Viewport
 	consoleTitle := TitleStyle.Render(i18n.T("dash.console_title"))

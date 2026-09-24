@@ -15,15 +15,16 @@ import (
 )
 
 type ProcessManager struct {
-	mu           sync.RWMutex
-	serverCmd    *exec.Cmd
-	serverStdin  io.WriteCloser
-	serverLogs   []string
-	maxLogs      int
-	clientCmd    *exec.Cmd
-	milkBarCmd   *exec.Cmd
-	cemuCmd      *exec.Cmd
-	onLogMessage func(line string)
+	mu               sync.RWMutex
+	serverCmd        *exec.Cmd
+	serverStdin      io.WriteCloser
+	serverLogs       []string
+	maxLogs          int
+	connectedPlayers []string
+	clientCmd        *exec.Cmd
+	milkBarCmd       *exec.Cmd
+	cemuCmd          *exec.Cmd
+	onLogMessage     func(line string)
 }
 
 func NewProcessManager(maxLogs int) *ProcessManager {
@@ -31,8 +32,9 @@ func NewProcessManager(maxLogs int) *ProcessManager {
 		maxLogs = 500
 	}
 	return &ProcessManager{
-		serverLogs: make([]string, 0, maxLogs),
-		maxLogs:    maxLogs,
+		serverLogs:       make([]string, 0, maxLogs),
+		maxLogs:          maxLogs,
+		connectedPlayers: make([]string, 0),
 	}
 }
 
@@ -43,10 +45,16 @@ func (p *ProcessManager) SetLogCallback(cb func(line string)) {
 }
 
 func (p *ProcessManager) AddLog(format string, args ...interface{}) {
+	msg := fmt.Sprintf(format, args...)
+	if p.shouldFilterLog(msg) {
+		return
+	}
+
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	msg := fmt.Sprintf(format, args...)
+	p.parsePlayerEvents(msg)
+
 	timestamp := time.Now().Format("15:04:05")
 	line := fmt.Sprintf("[%s] %s", timestamp, msg)
 
@@ -58,6 +66,73 @@ func (p *ProcessManager) AddLog(format string, args ...interface{}) {
 	if p.onLogMessage != nil {
 		go p.onLogMessage(line)
 	}
+}
+
+func (p *ProcessManager) shouldFilterLog(line string) bool {
+	lower := strings.ToLower(line)
+	if strings.Contains(lower, "mesa-egl:") ||
+		strings.Contains(lower, "pci id for fd") ||
+		strings.Contains(lower, "failed to create dri2 screen") ||
+		strings.Contains(lower, "fixme:dbghelp") ||
+		strings.Contains(lower, "dbghelp:elf_search_auxv") ||
+		strings.Contains(lower, "winedbg attached") ||
+		strings.Contains(lower, "starting debugger") ||
+		strings.Contains(lower, "unhandled exception 0xe0434352") ||
+		strings.Contains(lower, "000001") ||
+		strings.Contains(lower, "explorer.exe") {
+		return true
+	}
+	return false
+}
+
+func (p *ProcessManager) parsePlayerEvents(msg string) {
+	// Parse Player joined: "Player <Name> joined the server. Assigned to player X."
+	if strings.Contains(msg, "joined the server") {
+		parts := strings.Split(msg, "joined the server")
+		if len(parts) > 0 {
+			name := strings.TrimSpace(strings.TrimPrefix(parts[0], "Player "))
+			name = strings.TrimPrefix(name, "[INFO]")
+			name = strings.TrimSpace(name)
+			if name != "" {
+				p.addPlayerUnlocked(name)
+			}
+		}
+	} else if strings.Contains(msg, "disconnected") && strings.HasPrefix(msg, "Player ") {
+		parts := strings.Split(msg, "disconnected")
+		if len(parts) > 0 {
+			name := strings.TrimSpace(strings.TrimPrefix(parts[0], "Player "))
+			if name != "" {
+				p.removePlayerUnlocked(name)
+			}
+		}
+	}
+}
+
+func (p *ProcessManager) addPlayerUnlocked(name string) {
+	for _, pl := range p.connectedPlayers {
+		if pl == name {
+			return
+		}
+	}
+	p.connectedPlayers = append(p.connectedPlayers, name)
+}
+
+func (p *ProcessManager) removePlayerUnlocked(name string) {
+	newPlayers := make([]string, 0, len(p.connectedPlayers))
+	for _, pl := range p.connectedPlayers {
+		if pl != name {
+			newPlayers = append(newPlayers, pl)
+		}
+	}
+	p.connectedPlayers = newPlayers
+}
+
+func (p *ProcessManager) GetConnectedPlayers() []string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	copied := make([]string, len(p.connectedPlayers))
+	copy(copied, p.connectedPlayers)
+	return copied
 }
 
 func (p *ProcessManager) GetLogs() []string {
@@ -150,6 +225,7 @@ func (p *ProcessManager) StartServer(prefixDir string) error {
 	p.mu.Lock()
 	p.serverCmd = cmd
 	p.serverStdin = stdin
+	p.connectedPlayers = make([]string, 0)
 	p.mu.Unlock()
 
 	p.AddLog("Servidor dedicado iniciado (PID: %d)", cmd.Process.Pid)
@@ -163,6 +239,7 @@ func (p *ProcessManager) StartServer(prefixDir string) error {
 		p.mu.Lock()
 		p.serverCmd = nil
 		p.serverStdin = nil
+		p.connectedPlayers = make([]string, 0)
 		p.mu.Unlock()
 		p.AddLog("Servidor dedicado detenido.")
 	}()
