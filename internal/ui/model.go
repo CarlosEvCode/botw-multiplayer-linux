@@ -43,6 +43,7 @@ type Model struct {
 
 	// Client & Connect inputs
 	ClientCursor       int
+	ClientServerNameIn textinput.Model
 	ClientIPIn         textinput.Model
 	ClientPortIn       textinput.Model
 	ClientPassIn       textinput.Model
@@ -70,6 +71,10 @@ func NewModel(cfg *config.ManagerConfig, proc *process.ProcessManager) Model {
 	i18n.LoadLanguage()
 
 	// Client inputs
+	cServerName := textinput.New()
+	cServerName.Placeholder = "Server Profile Name (e.g. Servidor de Amigo)"
+	cServerName.SetValue(cfg.ClientCfg.ServerName)
+
 	cIP := textinput.New()
 	cIP.Placeholder = "127.0.0.1 or friend's ZeroTier/VPN IP"
 	cIP.SetValue(cfg.ClientCfg.TargetIP)
@@ -91,7 +96,7 @@ func NewModel(cfg *config.ManagerConfig, proc *process.ProcessManager) Model {
 	cModel.SetValue(cfg.ClientCfg.CharacterModel)
 
 	bmIn := textinput.New()
-	bmIn.Placeholder = "Name for this server profile (e.g. Junior's PC)"
+	bmIn.Placeholder = "Name for this server profile (e.g. Servidor de Amigo)"
 
 	baseIn := textinput.New()
 	baseIn.Placeholder = "/path/to/The Legend of Zelda Breath of the Wild"
@@ -123,6 +128,7 @@ func NewModel(cfg *config.ManagerConfig, proc *process.ProcessManager) Model {
 		CurrentTab:         TabDashboard,
 		Viewport:           vp,
 		ClientCursor:       0,
+		ClientServerNameIn: cServerName,
 		ClientIPIn:         cIP,
 		ClientPortIn:       cPort,
 		ClientPassIn:       cPass,

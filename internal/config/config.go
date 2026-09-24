@@ -66,6 +66,7 @@ type ServerBookmark struct {
 }
 
 type ClientConfigData struct {
+	ServerName     string `json:"server_name"`
 	TargetIP       string `json:"target_ip"`
 	TargetPort     string `json:"target_port"`
 	Password       string `json:"password"`
@@ -290,6 +291,9 @@ func (c *ManagerConfig) LoadClientConfig() {
 	if data, err := os.ReadFile(p); err == nil {
 		var cc ClientConfigData
 		if err := json.Unmarshal(data, &cc); err == nil {
+			if cc.ServerName != "" {
+				c.ClientCfg.ServerName = cc.ServerName
+			}
 			if cc.TargetIP != "" {
 				c.ClientCfg.TargetIP = cc.TargetIP
 			}
@@ -305,10 +309,20 @@ func (c *ManagerConfig) LoadClientConfig() {
 			}
 		}
 	}
+	if c.ClientCfg.ServerName == "" {
+		if len(c.SavedServers) > 0 {
+			c.ClientCfg.ServerName = c.SavedServers[0].Name
+		} else {
+			c.ClientCfg.ServerName = "Localhost Server"
+		}
+	}
 }
 
 func (c *ManagerConfig) SaveClientConfig(cc ClientConfigData) error {
 	c.ClientCfg = cc
+	if c.ClientCfg.ServerName == "" {
+		c.ClientCfg.ServerName = "Dedicated Server"
+	}
 	if c.ClientCfg.TargetIP == "" {
 		c.ClientCfg.TargetIP = "127.0.0.1"
 	}

@@ -103,8 +103,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-			// When cursor is on Bookmark Carousel (5)
-			if m.ClientCursor == 5 {
+			// When cursor is on Bookmark Carousel / Quick Switcher (6)
+			if m.ClientCursor == 6 {
 				switch msg.String() {
 				case "esc":
 					m.CurrentTab = TabDashboard
@@ -129,6 +129,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						m.loadBookmark(m.BookmarkIdx)
 					}
 					return m, nil
+				case "1", "2", "3", "4", "5", "6", "7", "8", "9":
+					num := int(msg.String()[0] - '1')
+					if num >= 0 && num < len(m.Config.SavedServers) {
+						m.BookmarkIdx = num
+						m.loadBookmark(m.BookmarkIdx)
+					}
+					return m, nil
 				case "d", "delete", "backspace":
 					if len(m.Config.SavedServers) > 1 {
 						_ = m.Config.DeleteBookmark(m.BookmarkIdx)
@@ -140,11 +147,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 					return m, nil
 				case "tab", "down", "j":
-					m.ClientCursor = 6
+					m.ClientCursor = 7
 					m.updateClientFocus()
 					return m, nil
 				case "shift+tab", "up", "k":
-					m.ClientCursor = 4
+					m.ClientCursor = 5
 					m.updateClientFocus()
 					return m, nil
 				case "ctrl+enter":
@@ -153,8 +160,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 
-			// When cursor is on [+ Save Bookmark] Button (6)
-			if m.ClientCursor == 6 {
+			// When cursor is on [+ Save / Update Favorite] Button (7)
+			if m.ClientCursor == 7 {
 				switch msg.String() {
 				case "esc":
 					m.CurrentTab = TabDashboard
@@ -163,16 +170,43 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case "ctrl+c":
 					return m, tea.Quit
 				case "enter", "space", "b":
-					m.IsCreatingBookmark = true
-					m.BookmarkNameIn.SetValue(m.ClientIPIn.Value())
-					m.BookmarkNameIn.Focus()
+					srvName := strings.TrimSpace(m.ClientServerNameIn.Value())
+					if srvName == "" {
+						srvName = m.ClientIPIn.Value()
+					}
+					_ = m.Config.AddBookmark(srvName, m.ClientIPIn.Value(), m.ClientPortIn.Value(), m.ClientPassIn.Value())
+					m.saveClientSettings()
+					for i, bm := range m.Config.SavedServers {
+						if bm.Name == srvName && bm.IP == m.ClientIPIn.Value() {
+							m.BookmarkIdx = i
+							break
+						}
+					}
+					m.SetNotification(i18n.T("notif.bookmark_saved"), 2*time.Second)
+					return m, nil
+				case "1", "2", "3", "4", "5", "6", "7", "8", "9":
+					num := int(msg.String()[0] - '1')
+					if num >= 0 && num < len(m.Config.SavedServers) {
+						m.BookmarkIdx = num
+						m.loadBookmark(m.BookmarkIdx)
+					}
+					return m, nil
+				case "d", "delete":
+					if len(m.Config.SavedServers) > 1 {
+						_ = m.Config.DeleteBookmark(m.BookmarkIdx)
+						if m.BookmarkIdx >= len(m.Config.SavedServers) {
+							m.BookmarkIdx = len(m.Config.SavedServers) - 1
+						}
+						m.loadBookmark(m.BookmarkIdx)
+						m.SetNotification(i18n.T("notif.bookmark_deleted"), 2*time.Second)
+					}
 					return m, nil
 				case "tab", "down", "j":
 					m.ClientCursor = 0
 					m.updateClientFocus()
 					return m, nil
 				case "shift+tab", "up", "k":
-					m.ClientCursor = 5
+					m.ClientCursor = 6
 					m.updateClientFocus()
 					return m, nil
 				case "ctrl+enter":
@@ -193,23 +227,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case "enter":
 				m.saveClientSettings()
-				m.ClientCursor = (m.ClientCursor + 1) % 7
+				m.ClientCursor = (m.ClientCursor + 1) % 8
 				m.updateClientFocus()
 				return m, nil
 			case "tab", "down":
 				m.saveClientSettings()
-				m.ClientCursor = (m.ClientCursor + 1) % 7
+				m.ClientCursor = (m.ClientCursor + 1) % 8
 				m.updateClientFocus()
 				return m, nil
 			case "shift+tab", "up":
 				m.saveClientSettings()
-				m.ClientCursor = (m.ClientCursor + 6) % 7
+				m.ClientCursor = (m.ClientCursor + 7) % 8
 				m.updateClientFocus()
 				return m, nil
 			case "ctrl+b":
-				m.IsCreatingBookmark = true
-				m.BookmarkNameIn.SetValue(m.ClientIPIn.Value())
-				m.BookmarkNameIn.Focus()
+				srvName := strings.TrimSpace(m.ClientServerNameIn.Value())
+				if srvName == "" {
+					srvName = m.ClientIPIn.Value()
+				}
+				_ = m.Config.AddBookmark(srvName, m.ClientIPIn.Value(), m.ClientPortIn.Value(), m.ClientPassIn.Value())
+				m.saveClientSettings()
+				for i, bm := range m.Config.SavedServers {
+					if bm.Name == srvName && bm.IP == m.ClientIPIn.Value() {
+						m.BookmarkIdx = i
+						break
+					}
+				}
+				m.SetNotification(i18n.T("notif.bookmark_saved"), 2*time.Second)
 				return m, nil
 			case "ctrl+l":
 				m.ClientIPIn.SetValue("127.0.0.1")
@@ -234,17 +278,19 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 
-			// Forward all normal characters, numbers, and editing keys to focused input (0..4)
+			// Forward all normal characters, numbers, and editing keys to focused input (0..5)
 			switch m.ClientCursor {
 			case 0:
-				m.ClientIPIn, cmd = m.ClientIPIn.Update(msg)
+				m.ClientServerNameIn, cmd = m.ClientServerNameIn.Update(msg)
 			case 1:
-				m.ClientPortIn, cmd = m.ClientPortIn.Update(msg)
+				m.ClientIPIn, cmd = m.ClientIPIn.Update(msg)
 			case 2:
-				m.ClientPassIn, cmd = m.ClientPassIn.Update(msg)
+				m.ClientPortIn, cmd = m.ClientPortIn.Update(msg)
 			case 3:
-				m.ClientNameIn, cmd = m.ClientNameIn.Update(msg)
+				m.ClientPassIn, cmd = m.ClientPassIn.Update(msg)
 			case 4:
+				m.ClientNameIn, cmd = m.ClientNameIn.Update(msg)
+			case 5:
 				m.ClientModelIn, cmd = m.ClientModelIn.Update(msg)
 			}
 			return m, cmd
@@ -670,6 +716,7 @@ func (m *Model) handleTabSwitch() {
 }
 
 func (m *Model) saveClientSettings() {
+	m.Config.ClientCfg.ServerName = strings.TrimSpace(m.ClientServerNameIn.Value())
 	m.Config.ClientCfg.TargetIP = strings.TrimSpace(m.ClientIPIn.Value())
 	m.Config.ClientCfg.TargetPort = strings.TrimSpace(m.ClientPortIn.Value())
 	m.Config.ClientCfg.Password = strings.TrimSpace(m.ClientPassIn.Value())
@@ -689,6 +736,7 @@ func (m *Model) loadBookmark(idx int) {
 		return
 	}
 	bm := m.Config.SavedServers[idx]
+	m.ClientServerNameIn.SetValue(bm.Name)
 	m.ClientIPIn.SetValue(bm.IP)
 	m.ClientPortIn.SetValue(bm.Port)
 	m.ClientPassIn.SetValue(bm.Password)
@@ -727,19 +775,22 @@ func (m *Model) updateClientFocus() {
 	m.blurClientInputs()
 	switch m.ClientCursor {
 	case 0:
-		m.ClientIPIn.Focus()
+		m.ClientServerNameIn.Focus()
 	case 1:
-		m.ClientPortIn.Focus()
+		m.ClientIPIn.Focus()
 	case 2:
-		m.ClientPassIn.Focus()
+		m.ClientPortIn.Focus()
 	case 3:
-		m.ClientNameIn.Focus()
+		m.ClientPassIn.Focus()
 	case 4:
+		m.ClientNameIn.Focus()
+	case 5:
 		m.ClientModelIn.Focus()
 	}
 }
 
 func (m *Model) blurClientInputs() {
+	m.ClientServerNameIn.Blur()
 	m.ClientIPIn.Blur()
 	m.ClientPortIn.Blur()
 	m.ClientPassIn.Blur()

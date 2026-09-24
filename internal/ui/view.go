@@ -229,26 +229,29 @@ func (m Model) renderClientTab(width int) string {
 	bmListLines = append(bmListLines, LabelStyle.Render(i18n.T("client.bookmarks_title")))
 	for i, bm := range m.Config.SavedServers {
 		activePrefix := "   "
+		statusBadge := ""
 		nameStyle := ValueStyle
 		if i == m.BookmarkIdx {
 			activePrefix = " ★ "
+			statusBadge = lipgloss.NewStyle().Foreground(ColorSuccess).Render(" (Activo)")
 			nameStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight)
 		}
-		bmListLines = append(bmListLines, fmt.Sprintf("%s[%d] %-28s %s:%s", activePrefix, i+1, nameStyle.Render(bm.Name), ValueStyle.Render(bm.IP), ValueStyle.Render(bm.Port)))
+		bmListLines = append(bmListLines, fmt.Sprintf("%s[%d] %-26s %-18s%s", activePrefix, i+1, nameStyle.Render(bm.Name), ValueStyle.Render(bm.IP+":"+bm.Port), statusBadge))
 	}
 
 	items := []string{
 		fmt.Sprintf("%s %s", LabelStyle.Render(i18n.T("client.status")), clientStatusStr),
 		"",
 		LabelStyle.Render(i18n.T("client.header_params")),
-		fmt.Sprintf("%s: %s", cur(0, i18n.T("client.target_ip")), m.ClientIPIn.View()),
-		fmt.Sprintf("%s: %s", cur(1, i18n.T("client.target_port")), m.ClientPortIn.View()),
-		fmt.Sprintf("%s: %s", cur(2, i18n.T("client.password")), m.ClientPassIn.View()),
-		fmt.Sprintf("%s: %s", cur(3, i18n.T("client.player_name")), m.ClientNameIn.View()),
-		fmt.Sprintf("%s: %s", cur(4, i18n.T("client.model")), m.ClientModelIn.View()),
+		fmt.Sprintf("%s: %s", cur(0, i18n.T("client.server_name")), m.ClientServerNameIn.View()),
+		fmt.Sprintf("%s: %s", cur(1, i18n.T("client.target_ip")), m.ClientIPIn.View()),
+		fmt.Sprintf("%s: %s", cur(2, i18n.T("client.target_port")), m.ClientPortIn.View()),
+		fmt.Sprintf("%s: %s", cur(3, i18n.T("client.password")), m.ClientPassIn.View()),
+		fmt.Sprintf("%s: %s", cur(4, i18n.T("client.player_name")), m.ClientNameIn.View()),
+		fmt.Sprintf("%s: %s", cur(5, i18n.T("client.model")), m.ClientModelIn.View()),
 		"",
-		fmt.Sprintf("%s: %s  %s", cur(5, i18n.T("client.bookmark_select")), KeyStyle.Render("◄  "+bookmarkDisplay+"  ►"), DescStyle.Render("[← / → / Enter]")),
-		fmt.Sprintf("%s  %s", cur(6, i18n.T("client.btn_add_bookmark")), DescStyle.Render(i18n.T("client.btn_del_bookmark"))),
+		fmt.Sprintf("%s: %s  %s", cur(6, i18n.T("client.bookmark_select")), KeyStyle.Render("◄  "+bookmarkDisplay+"  ►"), DescStyle.Render("[← / → / 1-9 / Enter]")),
+		fmt.Sprintf("%s  %s", cur(7, i18n.T("client.btn_add_bookmark")), DescStyle.Render(i18n.T("client.btn_del_bookmark"))),
 		"",
 		strings.Join(bmListLines, "\n"),
 		"",
