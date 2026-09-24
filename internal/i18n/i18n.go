@@ -125,7 +125,7 @@ var translations = map[Language]map[string]string{
 		"client.status":            "Client Status:",
 		"client.status_ready":      "Ready to launch Cemu and connect.",
 		"client.status_running":    "Multiplayer session active in Cemu.",
-		"client.footer_hint":       "[1-9: Load Favorite]  [←/→: Switch Profile]  [Enter: Save]  [Ctrl+Enter: Connect]  [Esc: Back]",
+		"client.footer_hint":       "[Tab: Next Tab]  [↑/↓: Move Field]  [1-9: Load Favorite]  [Enter: Save]  [Ctrl+Enter: Connect]  [Esc: Back]",
 
 		// Gamemodes
 		"gm.title":            "GAMEMODES & DEDICATED SERVER CONFIGURATION",
@@ -149,7 +149,7 @@ var translations = map[Language]map[string]string{
 		"gm.server_params":    "SERVER PARAMETERS:",
 		"gm.password":         "Password",
 		"gm.description":      "Description",
-		"gm.footer_hint":      "[Tab: Tab]  [←/→: Change mode]  [Space: Toggle option]  [s: Save & Apply]  [Esc: Back]",
+		"gm.footer_hint":      "[Tab: Next Tab]  [↑/↓: Move Field]  [←/→: Change Mode]  [Space: Toggle Option]  [s: Save & Apply]  [Esc: Back]",
 
 		// Paths
 		"paths.title":        "GAME, UPDATE & DLC PATHS MANAGER",
@@ -158,7 +158,7 @@ var translations = map[Language]map[string]string{
 		"paths.dlc":          "3. DLC Directory (v80):",
 		"paths.status":       "Status:",
 		"paths.browse":       "[f: Browse]",
-		"paths.footer_hint":  "[Tab: Tab]  [↓/↑: Change field]  [f: Open GUI Explorer]  [Enter: Save & Apply]  [Esc: Back]",
+		"paths.footer_hint":  "[Tab: Next Tab]  [↑/↓: Change Field]  [f: Open GUI Explorer]  [Enter: Save & Apply]  [Esc: Back]",
 		"paths.val_not_set":  "Path not configured",
 		"paths.val_rpx":      "Valid (U-King.rpx executable found)",
 		"paths.val_content":  "Valid (Content folder found)",
@@ -183,7 +183,7 @@ var translations = map[Language]map[string]string{
 		"net.client_info":  "- Remote Clients: Enter your ZeroTier / VPN IP (%s) in Client Tab",
 		"net.port_info":    "- Default Port: %s (TCP/UDP)",
 		"net.zt_tip":       "- Recommended: Use ZeroTier shared network ID for multi-user peer rooms.",
-		"net.footer_hint":  "[t: Copy ZeroTier/VPN IP]  [Tab: Next tab]",
+		"net.footer_hint":  "[t: Copy ZeroTier/VPN IP]  [Tab: Next Tab]",
 
 		// Settings & About
 		"set.title":          "SETTINGS",
@@ -197,7 +197,7 @@ var translations = map[Language]map[string]string{
 		"set.stack":          "Built with: Go + Bubble Tea + Wine + Cemu 1.26.2 + Milk Bar Launcher + BCML",
 		"set.uninstall_info": "Automated Uninstaller:  botw-manager --uninstall",
 		"set.desc":           "Full automated manager for hosting, connecting and managing Zelda BotW Multiplayer on Linux.",
-		"set.footer_hint":    "[Tab: Tab]  [←/→ / Space: Switch Language]  [Esc: Back]",
+		"set.footer_hint":    "[Tab: Next Tab]  [←/→ / Space: Switch Language]  [Esc: Back]",
 
 		// Footer
 		"foot.server":    "Server",
@@ -292,7 +292,7 @@ var translations = map[Language]map[string]string{
 		"client.status":            "Estado del Cliente:",
 		"client.status_ready":      "Listo para abrir Cemu y conectar.",
 		"client.status_running":    "Sesion multijugador activa en Cemu.",
-		"client.footer_hint":       "[1-9: Cargar Favorito]  [←/→: Cambiar Perfil]  [Enter: Guardar]  [Ctrl+Enter: Conectar]  [Esc: Volver]",
+		"client.footer_hint":       "[Tab: Siguiente Pestaña]  [↑/↓: Mover Campo]  [1-9: Cargar Favorito]  [Enter: Guardar]  [Ctrl+Enter: Conectar]  [Esc: Volver]",
 
 		// Gamemodes
 		"gm.title":            "CONFIGURACION DE GAMEMODES Y SERVIDOR DEDICADO",
@@ -316,7 +316,7 @@ var translations = map[Language]map[string]string{
 		"gm.server_params":    "PARAMETROS DEL SERVIDOR:",
 		"gm.password":         "Contrasena",
 		"gm.description":      "Descripcion",
-		"gm.footer_hint":      "[Tab: Pestana]  [←/→: Cambiar modo]  [Espacio: Alternar opcion]  [s: Guardar y Aplicar]  [Esc: Volver]",
+		"gm.footer_hint":      "[Tab: Siguiente Pestaña]  [↑/↓: Mover Campo]  [←/→: Cambiar Modo]  [Espacio: Alternar Opción]  [s: Guardar y Aplicar]  [Esc: Volver]",
 
 		// Paths
 		"paths.title":        "GESTOR DE RUTAS DEL JUEGO, UPDATE Y DLC",
@@ -325,7 +325,7 @@ var translations = map[Language]map[string]string{
 		"paths.dlc":          "3. Carpeta de DLC (v80):",
 		"paths.status":       "Estado:",
 		"paths.browse":       "[f: Explorar]",
-		"paths.footer_hint":  "[Tab: Pestana]  [↓/↑: Cambiar campo]  [f: Abrir Explorador]  [Enter: Guardar y Aplicar]  [Esc: Volver]",
+		"paths.footer_hint":  "[Tab: Siguiente Pestaña]  [↑/↓: Cambiar Campo]  [f: Abrir Explorador]  [Enter: Guardar y Aplicar]  [Esc: Volver]",
 		"paths.val_not_set":  "Ruta no configurada",
 		"paths.val_rpx":      "Valido (Ejecutable U-King.rpx detectado)",
 		"paths.val_content":  "Valido (Carpeta content detectada)",
@@ -350,7 +350,7 @@ var translations = map[Language]map[string]string{
 		"net.client_info":  "- Clientes remotos: Ingresan tu IP de ZeroTier / VPN (%s) en la pestana Cliente",
 		"net.port_info":    "- Puerto por defecto: %s (TCP/UDP)",
 		"net.zt_tip":       "- Recomendado: Usar la red compartida de ZeroTier para salas virtuales entre amigos.",
-		"net.footer_hint":  "[t: Copiar IP de ZeroTier/VPN]  [Tab: Siguiente pestana]",
+		"net.footer_hint":  "[t: Copiar IP de ZeroTier/VPN]  [Tab: Siguiente Pestaña]",
 
 		// Settings & About
 		"set.title":          "AJUSTES",
@@ -364,7 +364,7 @@ var translations = map[Language]map[string]string{
 		"set.stack":          "Creado con: Go + Bubble Tea + Wine + Cemu 1.26.2 + Milk Bar Launcher + BCML",
 		"set.uninstall_info": "Desinstalador automatizado: botw-manager --uninstall",
 		"set.desc":           "Gestor automatizado completo para hostear, conectar y jugar Zelda BotW Multiplayer en Linux.",
-		"set.footer_hint":    "[Tab: Pestana]  [←/→ / Espacio: Cambiar Idioma]  [Esc: Volver]",
+		"set.footer_hint":    "[Tab: Siguiente Pestaña]  [←/→ / Espacio: Cambiar Idioma]  [Esc: Volver]",
 
 		// Footer
 		"foot.server":    "Servidor",

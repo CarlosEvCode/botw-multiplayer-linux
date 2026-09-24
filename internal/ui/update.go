@@ -75,6 +75,31 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, tickEvery(1*time.Second))
 
 	case tea.KeyMsg:
+		// Global Tab Switching with Tab and Shift+Tab (unless in a text modal)
+		if !m.IsCreatingBookmark {
+			switch msg.String() {
+			case "tab":
+				if m.CurrentTab == TabClient {
+					m.saveClientSettings()
+				} else if m.CurrentTab == TabGamemodes {
+					m.saveGamemodeSettings()
+				}
+				m.CurrentTab = (m.CurrentTab + 1) % 6
+				m.handleTabSwitch()
+				return m, nil
+
+			case "shift+tab":
+				if m.CurrentTab == TabClient {
+					m.saveClientSettings()
+				} else if m.CurrentTab == TabGamemodes {
+					m.saveGamemodeSettings()
+				}
+				m.CurrentTab = (m.CurrentTab + 5) % 6
+				m.handleTabSwitch()
+				return m, nil
+			}
+		}
+
 		// 1. When in Client & Connect Tab
 		if m.CurrentTab == TabClient {
 			// If Bookmark Name input modal/prompt is active
@@ -146,11 +171,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						m.SetNotification(i18n.T("notif.bookmark_deleted"), 2*time.Second)
 					}
 					return m, nil
-				case "tab", "down", "j":
+				case "down", "j":
 					m.ClientCursor = 7
 					m.updateClientFocus()
 					return m, nil
-				case "shift+tab", "up", "k":
+				case "up", "k":
 					m.ClientCursor = 5
 					m.updateClientFocus()
 					return m, nil
@@ -201,11 +226,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						m.SetNotification(i18n.T("notif.bookmark_deleted"), 2*time.Second)
 					}
 					return m, nil
-				case "tab", "down", "j":
+				case "down", "j":
 					m.ClientCursor = 0
 					m.updateClientFocus()
 					return m, nil
-				case "shift+tab", "up", "k":
+				case "up", "k":
 					m.ClientCursor = 6
 					m.updateClientFocus()
 					return m, nil
@@ -230,12 +255,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.ClientCursor = (m.ClientCursor + 1) % 8
 				m.updateClientFocus()
 				return m, nil
-			case "tab", "down":
+			case "down":
 				m.saveClientSettings()
 				m.ClientCursor = (m.ClientCursor + 1) % 8
 				m.updateClientFocus()
 				return m, nil
-			case "shift+tab", "up":
+			case "up":
 				m.saveClientSettings()
 				m.ClientCursor = (m.ClientCursor + 7) % 8
 				m.updateClientFocus()
@@ -309,12 +334,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case "enter", "ctrl+s":
 					m.saveGamemodeSettings()
 					return m, nil
-				case "tab", "down":
+				case "down":
 					m.ServerPassIn.Blur()
 					m.GamemodeCursor = 9
 					m.updateGamemodeFocus()
 					return m, nil
-				case "shift+tab", "up":
+				case "up":
 					m.ServerPassIn.Blur()
 					m.GamemodeCursor = 7
 					m.updateGamemodeFocus()
@@ -333,12 +358,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case "enter", "ctrl+s":
 					m.saveGamemodeSettings()
 					return m, nil
-				case "tab", "down":
+				case "down":
 					m.ServerDescIn.Blur()
 					m.GamemodeCursor = 0
 					m.updateGamemodeFocus()
 					return m, nil
-				case "shift+tab", "up":
+				case "up":
 					m.ServerDescIn.Blur()
 					m.GamemodeCursor = 8
 					m.updateGamemodeFocus()
@@ -355,11 +380,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case "ctrl+c", "q":
 				return m, tea.Quit
-			case "down", "j", "tab":
+			case "down", "j":
 				m.GamemodeCursor = (m.GamemodeCursor + 1) % 10
 				m.updateGamemodeFocus()
 				return m, nil
-			case "up", "k", "shift+tab":
+			case "up", "k":
 				m.GamemodeCursor = (m.GamemodeCursor + 9) % 10
 				m.updateGamemodeFocus()
 				return m, nil
@@ -399,11 +424,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case "ctrl+c":
 				return m, tea.Quit
-			case "tab", "down":
+			case "down":
 				m.PathFocusIdx = (m.PathFocusIdx + 1) % 3
 				m.updatePathFocus()
 				return m, nil
-			case "shift+tab", "up":
+			case "up":
 				m.PathFocusIdx = (m.PathFocusIdx + 2) % 3
 				m.updatePathFocus()
 				return m, nil
